@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+ namespace 'it.frenk.leggivoce'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'it.frenk.leggivoce'
+  minSdk 29
+  targetSdk 33
+  versionCode 4
+  versionName '1.3'
+ }
+ buildTypes { debug { applicationIdSuffix '.debug' } }
+}
+dependencies { implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
