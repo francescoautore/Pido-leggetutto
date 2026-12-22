@@ -8,9 +8,9 @@ public class Audio extends Service {
  static Audio live;MediaSession session; PowerManager.WakeLock lock;
  public IBinder onBind(Intent i){return null;}
  public void onCreate(){super.onCreate();live=this;
- lock=getSystemService(PowerManager.class).newWakeLock(1,"Leggimi:audio");lock.setReferenceCounted(false);
+ lock=getSystemService(PowerManager.class).newWakeLock(1,"Pido Leggetutto:audio");lock.setReferenceCounted(false);
  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("audio","Lettura",2));
- session=new MediaSession(this,"Leggimi Voce");
+ session=new MediaSession(this,"Pido Leggetutto");
  session.setCallback(new MediaSession.Callback(){
  public void onPlay(){action("play");} public void onPause(){action("pause");}
  public void onStop(){action("stop");} public void onCustomAction(String a,Bundle b){action(a);}
@@ -21,7 +21,7 @@ public class Audio extends Service {
  return new Notification.Action.Builder(icon,label,PendingIntent.getService(this,0,new Intent(this,Audio.class).setAction(name),PendingIntent.FLAG_IMMUTABLE)).build();}
  void update(){Reader r=Reader.me;if(r==null||!r.running)return;
  if(r.paused){if(lock.isHeld())lock.release();}else lock.acquire(3600000);
- String title=r.capturing?"Raccolta testo…":r.book!=null?"PDF · Pagina "+r.book.page:"Leggimi Voce";
+ String title=r.capturing?"Raccolta testo…":r.book!=null?"PDF · Pagina "+r.book.page:"Pido Leggetutto";
  String speed=r.names[r.index];
  session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title+"   "+speed).putString(MediaMetadata.METADATA_KEY_ARTIST,r.capturing?"Lascia lo schermo acceso":"Lettura vocale").build());
  session.setPlaybackState(new PlaybackState.Builder().setState(r.capturing?6:r.paused?2:3,-1,r.paused?0:r.rates[r.index]).setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP)

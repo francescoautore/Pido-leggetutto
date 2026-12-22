@@ -16,18 +16,18 @@ public class Home extends Activity{
  TextView v=new TextView(this);v.setTextColor(0xff143e43);v.setTextSize(size);v.setText(s);v.setPadding(8,18,8,18);box.addView(v);return v;}
  void button(String s,View.OnClickListener l){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(-1);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff006e68));b.setOnClickListener(l);box.addView(b);}
  public void onCreate(Bundle b){super.onCreate(b);current=this;scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);box=new LinearLayout(this);box.setOrientation(1);box.setPadding(42,80,42,130);scroll.addView(box);scroll.setBackgroundColor(0xffedf6f3);setContentView(scroll);menu();if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);}
- void menu(){box.removeAllViews();label("LEGGIMI    /    IT",15);label("Ascolta il testo",31);
+ void menu(){box.removeAllViews();label("Pido Leggetutto",15);label("Ascolta il testo",31);
  status=label("",17);refresh();
  button("1   Attiva in Accessibilità",v->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
- button("2   Aggiungi ai comandi rapidi",v->{if(Build.VERSION.SDK_INT>=33)getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Quick.class),"Leggimi Voce",android.graphics.drawable.Icon.createWithResource(this,R.drawable.play),getMainExecutor(),r->refresh());else status.setText("Modifica la tendina e trascina Leggimi tra i comandi.");});
- label("Apri un articolo, tocca Leggimi nella tendina e premi ▶. Tocca la velocità per cambiarla. Usa ■ per fermarti e × per chiudere.",17);
+ button("2   Aggiungi ai comandi rapidi",v->{if(Build.VERSION.SDK_INT>=33)getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Quick.class),"Pido Leggetutto",android.graphics.drawable.Icon.createWithResource(this,R.drawable.play),getMainExecutor(),r->refresh());else status.setText("Modifica la tendina e trascina Pido Leggetutto tra i comandi.");});
+ label("Apri un articolo, tocca Pido Leggetutto nella tendina e premi ▶. Tocca la velocità per cambiarla. Usa ■ per fermarti e × per chiudere.",17);
  label("Ascolto a schermo spento",21);
  label("PDF • Apri il file qui e premi ▶. Per le altre app tocca ☾ al posto di Play. Lascia scorrere il testo fino al messaggio di conferma. Tocca di nuovo ☾ per ascoltare subito la parte raccolta. Limite di 200 schermate o circa 500.000 caratteri. Usa Ⅱ per riprendere dalla frase in corso dopo una pausa.",16);
  button("Mostra o nascondi il lettore",v->{if(Reader.me!=null)Reader.me.toggle();else refresh();});
  button("Apri PDF dal telefono",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf").addCategory(Intent.CATEGORY_OPENABLE),8));
  button("Impostazioni voce",v->{try{startActivity(new Intent("com.android.settings.TTS_SETTINGS"));}catch(Exception e){status.setText("Cerca Sintesi vocale nelle impostazioni.");}});
- label("Privacy",20);label("Accessibilità consente di vedere il contenuto delle app e scorrerlo. Leggimi lo esamina durante la lettura. Usa un motore vocale affidabile con voce italiana offline. Evita schermate riservate.",16);}
- void refresh(){if(status!=null)status.setText(Reader.me==null?"Da attivare in App installate → Leggimi":Reader.me.voice);}
+ label("Privacy",20);label("Accessibilità consente di vedere il contenuto delle app e scorrerlo. Pido Leggetutto lo esamina durante la lettura. Usa un motore vocale affidabile con voce italiana offline. Evita schermate riservate.",16);}
+ void refresh(){if(status!=null)status.setText(Reader.me==null?"Da attivare in App installate → Pido Leggetutto":Reader.me.voice);}
  public void onResume(){super.onResume();refresh();}
  protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(c!=RESULT_OK||i==null||loading)return;
  if(Reader.me!=null)Reader.me.stop("");loading=true;status.setText("Apertura PDF…");
