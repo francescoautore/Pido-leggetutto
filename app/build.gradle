@@ -6,9 +6,27 @@ android {
   applicationId 'it.frenk.leggivoce'
   minSdk 29
   targetSdk 33
-  versionCode 6
-  versionName '2.0'
+  versionCode 7
+  versionName "2.1"
  }
  buildTypes { debug { applicationIdSuffix '.debug' } }
 }
-dependencies { implementation 'org.jsoup:jsoup:1.18.3';  implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
+dependencies { implementation "com.rmtheis:tess-two:9.1.0";  implementation 'org.jsoup:jsoup:1.18.3';  implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
+
+def ocrAssets = layout.buildDirectory.dir('ocr-assets')
+android.sourceSets.main.assets.srcDir(ocrAssets)
+tasks.register('italianData') {
+    def model = ocrAssets.get().file("ita.traineddata").asFile
+    outputs.file(model)
+    doLast {
+        model.parentFile.mkdirs()
+        new URL('https://raw.githubusercontent.com/tesseract-ocr/tessdata/3.04.00/ita.traineddata').withInputStream { input ->
+            model.withOutputStream { out -> out << input }
+        }
+        if (java.security.MessageDigest.getInstance("SHA-256").digest(model.bytes).encodeHex().toString() != '5a4e6e826e021d04f3494c2bd74ed1af5977b67fdedceb3c9aa30ff6c7a4b3d3') {
+            model.delete()
+            throw new GradleException('Dati OCR non validi')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'italianData' }

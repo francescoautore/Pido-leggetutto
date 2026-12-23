@@ -29,9 +29,11 @@ public class Audio extends Service {
  startForeground(11,new Notification.Builder(this,"audio").setContentIntent(PendingIntent.getActivity(this,1,new Intent(this,Home.class),PendingIntent.FLAG_IMMUTABLE)).setSmallIcon(R.drawable.play).setContentTitle(title).setContentText(speed).setOnlyAlertOnce(true).setOngoing(true).setVisibility(1)
  .addAction(r.paused?button("Play","play",R.drawable.play):button("Pausa","pause",android.R.drawable.ic_media_pause))
  .addAction(button("Stop","stop",R.drawable.stop)).addAction(button(speed,"speed",R.drawable.speed))
- .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build());}
+ .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build(),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);}
+ private Snapshot shot;
  public int onStartCommand(Intent i,int flags,int start){
+ if(i!=null&&"page".equals(i.getAction())){if(shot!=null)shot.close();shot=new Snapshot(this);shot.start(i);return START_NOT_STICKY;}
  Reader r=Reader.me;if(r==null||!r.running){stopSelf();return START_NOT_STICKY;}
  update();if(i!=null&&i.getAction()!=null)action(i.getAction());return START_NOT_STICKY;}
- public void onDestroy(){live=null;if(Reader.me!=null&&Reader.me.running)Reader.me.stop("");if(lock.isHeld())lock.release();session.release();super.onDestroy();}
+ public void onDestroy(){if(shot!=null)shot.close();live=null;if(Reader.me!=null&&Reader.me.running)Reader.me.stop("");if(lock.isHeld())lock.release();session.release();super.onDestroy();}
 }
