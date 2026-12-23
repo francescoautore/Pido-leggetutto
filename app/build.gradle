@@ -6,9 +6,9 @@ android {
   applicationId 'it.frenk.leggivoce'
   minSdk 29
   targetSdk 33
-  versionCode 5
-  versionName '1.4'
+  versionCode 6
+  versionName '2.0'
  }
  buildTypes { debug { applicationIdSuffix '.debug' } }
 }
-dependencies { implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
+dependencies { implementation 'org.jsoup:jsoup:1.18.3';  implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }

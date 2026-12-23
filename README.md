@@ -1,10 +1,9 @@
-# Pido Leggetutto 1.4
+# Pido Leggetutto 2.0
 
-[Scarica APK 1.4](https://github.com/francescoautore/Pido-leggetutto/raw/refs/heads/main/PidoLeggetutto.apk)
+[Scarica PidoLeggetutto.apk](https://github.com/francescoautore/Pido-leggetutto/raw/refs/heads/main/PidoLeggetutto.apk)
 
-Android 10 o successivo. Installazione su Samsung S20 FE ancora da verificare.
-Attiva Pido Leggetutto in Accessibilità solo se accetti che possa leggere e scorrere i contenuti delle altre app. Usa il comando rapido e premi Play oppure la luna per raccogliere il testo prima di bloccare lo schermo. Per i PDF con testo selezionabile usa il lettore interno.
+Apri un PDF oppure seleziona un testo e usa Condividi → Pido Leggetutto. Per un link HTTPS scegli Carica articolo e conferma il sito. Premi Play e usa la notifica per pausa, ripresa, velocità e stop. Comando rapido aggiunge alla tendina un collegamento al lettore.
 
-Per compilare usa JDK 17, SDK 35 e Gradle 8.9 con il comando `gradle :app:assembleDebug`. La build di prova usa un identificativo separato e una firma di sviluppo. La chiave privata della versione 1.4 non è inclusa.
+La versione 2.0 non usa il servizio di accessibilità e non legge né scorre altre app. Richiede una voce italiana offline. I PDF vengono convertiti in testo prima della lettura (massimo 1.500.000 caratteri). Le scansioni senza testo non sono supportate. La rete serve per scaricare su richiesta la pagina indicata, senza eseguire script o seguire reindirizzamenti. Limite HTML di 4 MB. Se il sito richiede login, JavaScript o reindirizzamento, condividi direttamente il testo.
 
-Il lettore usa PdfBox-Android 2.0.27.0 (Apache License 2.0).
+Android 10 o successivo. Compilazione di prova con JDK 17, SDK 35, Gradle 8.9 e gradle :app:assembleDebug. Il pacchetto debug ha un identificativo separato. Dipendenze PDFBox-Android 2.0.27.0 e jsoup 1.18.3.

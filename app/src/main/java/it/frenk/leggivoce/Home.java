@@ -1,47 +1,60 @@
 package it.frenk.leggivoce;
 import android.app.*;
 import android.content.*;
+import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
+import java.util.regex.*;
+import java.io.*;
+import java.net.*;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.*;
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.text.PDFTextStripper;
-import java.io.InputStream;
-public class Home extends Activity{
- static Home current;
- LinearLayout box;TextView status,body;ScrollView scroll;
- PDDocument doc; int page,total; boolean loading;
- TextView label(String s,int size){
- TextView v=new TextView(this);v.setTextColor(0xff143e43);v.setTextSize(size);v.setText(s);v.setPadding(8,18,8,18);box.addView(v);return v;}
- void button(String s,View.OnClickListener l){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(-1);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff006e68));b.setOnClickListener(l);box.addView(b);}
- public void onCreate(Bundle b){super.onCreate(b);current=this;scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);box=new LinearLayout(this);box.setOrientation(1);box.setPadding(42,80,42,130);scroll.addView(box);scroll.setBackgroundColor(0xffedf6f3);setContentView(scroll);menu();if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);}
- void menu(){box.removeAllViews();label("Pido Leggetutto",15);label("Ascolta il testo",31);
- status=label("",17);refresh();
- button("1   Attiva in Accessibilità",v->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
- button("2   Aggiungi ai comandi rapidi",v->{if(Build.VERSION.SDK_INT>=33)getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Quick.class),"Pido Leggetutto",android.graphics.drawable.Icon.createWithResource(this,R.drawable.play),getMainExecutor(),r->refresh());else status.setText("Modifica la tendina e trascina Pido Leggetutto tra i comandi.");});
- label("Apri un articolo, tocca Pido Leggetutto nella tendina e premi ▶. Tocca la velocità per cambiarla. Usa ■ per fermarti e × per chiudere.",17);
- label("Ascolto a schermo spento",21);
- label("PDF • Apri il file qui e premi ▶. Per le altre app tocca ☾ al posto di Play. Lascia scorrere il testo fino al messaggio di conferma. Tocca di nuovo ☾ per ascoltare subito la parte raccolta. Limite di 200 schermate o circa 500.000 caratteri. Usa Ⅱ per riprendere dalla frase in corso dopo una pausa.",16);
- button("Mostra o nascondi il lettore",v->{if(Reader.me!=null)Reader.me.toggle();else refresh();});
- button("Apri PDF dal telefono",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf").addCategory(Intent.CATEGORY_OPENABLE),8));
- button("Impostazioni voce",v->{try{startActivity(new Intent("com.android.settings.TTS_SETTINGS"));}catch(Exception e){status.setText("Cerca Sintesi vocale nelle impostazioni.");}});
- label("Privacy",20);label("Accessibilità consente di vedere il contenuto delle app e scorrerlo. Pido Leggetutto lo esamina durante la lettura. Usa un motore vocale affidabile con voce italiana offline. Evita schermate riservate.",16);}
- void refresh(){if(status!=null)status.setText(Reader.me==null?"Da attivare in App installate → Pido Leggetutto":Reader.me.voice);}
- public void onResume(){super.onResume();refresh();}
- protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(c!=RESULT_OK||i==null||loading)return;
- if(Reader.me!=null)Reader.me.stop("");loading=true;status.setText("Apertura PDF…");
- new Thread(()->{try(InputStream in=getContentResolver().openInputStream(i.getData())){
- PDFBoxResourceLoader.init(getApplicationContext());PDDocument d=PDDocument.load(in,com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(16000000).setTempDir(getCacheDir()));
- runOnUiThread(()->{loading=false;doc=d;if(isDestroyed()){close();return;}total=d.getNumberOfPages();box.removeAllViews();button("‹  Chiudi PDF",v->close());status=null;button("Pagina precedente",v->jump(page-1));button("Pagina successiva",v->jump(page+1));body=label("",19);if(Reader.me!=null&&Reader.me.bar==null)Reader.me.toggle();show(1,false);});
- }catch(Exception e){runOnUiThread(()->{loading=false;status.setText("PDF non leggibile o protetto.");});}}).start();}
- String content="";
- void jump(int n){if(loading||n<1||n>total)return;if(Reader.me!=null)Reader.me.stop("");show(n,false);}
- void show(int n,boolean auto){page=n;loading=true;content="";body.setText("Pagina "+n+" / "+total);scroll.scrollTo(0,0);
- Reader a=Reader.me;int token=a==null?-1:a.seq;
- new Thread(()->{String s;try{PDFTextStripper p=new PDFTextStripper();p.setStartPage(n);p.setEndPage(n);s=p.getText(doc).trim();}catch(Exception e){s="";}String t=s;
- runOnUiThread(()->{loading=false;if(isDestroyed()){close();return;}content=t;body.append("\n\n"+(t.isEmpty()?"Testo assente o non estraibile":t));if(auto&&a!=null&&token==a.seq)a.read();});}).start();}
- void close(){if(loading)return;if(!isDestroyed()&&Reader.me!=null)Reader.me.stop("");try{if(doc!=null)doc.close();}catch(Exception e){}doc=null;content="";if(!isDestroyed()){menu();refresh();}}
- public void onBackPressed(){if(doc!=null)close();else super.onBackPressed();}
- public void onDestroy(){super.onDestroy();if(current==this)current=null;if(Reader.me!=null&&Reader.me.book==this)Reader.me.stop("");if(doc!=null&&!loading)close();}
+public class Home extends Activity {
+ static Home active;Reader r;TextView status;EditText input;Button play,speed;boolean busy;
+ int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
+ Button btn(LinearLayout row,String s,View.OnClickListener action){
+ Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(-1);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(4,0,4,0);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff00685f));b.setOnClickListener(action);
+ row.addView(b,new LinearLayout.LayoutParams(0,dp(52),1));return b;}
+ LinearLayout row(LinearLayout root){LinearLayout l=new LinearLayout(this);root.addView(l,new LinearLayout.LayoutParams(-1,-2));return l;}
+ public void onCreate(Bundle b){super.onCreate(b);active=this;r=Reader.me==null?new Reader(this):Reader.me;
+ LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(16),dp(20),dp(16),dp(12));root.setBackgroundColor(0xffeef7f4);setContentView(root);
+ TextView name=new TextView(this);name.setText("Pido Leggetutto");name.setTextSize(28);name.setTextColor(0xff123c42);root.addView(name);
+ status=new TextView(this);status.setPadding(0,14,0,14);status.setTextColor(0xff00685f);root.addView(status);
+ LinearLayout files=row(root);btn(files,"Apri PDF",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf").addCategory(Intent.CATEGORY_OPENABLE),2));
+ btn(files,"Carica articolo",v->link());
+ input=new EditText(this);input.setGravity(Gravity.TOP);input.setTextSize(17);input.setHint("Incolla qui un testo o un link HTTPS. Puoi anche usare Condividi → Pido Leggetutto da un’altra app.");input.setText(r.data);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1500000)});root.addView(input,new LinearLayout.LayoutParams(-1,0,1));
+ LinearLayout controls=row(root);play=btn(controls,"Play",v->r.start(input.getText().toString()));btn(controls,"Stop",v->r.stop("Fermo"));speed=btn(controls,"",v->r.speed());
+ LinearLayout options=row(root);
+ btn(options,"Comando rapido",v->{if(Build.VERSION.SDK_INT>=33)getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Quick.class),"Pido Leggetutto",android.graphics.drawable.Icon.createWithResource(this,R.drawable.play),getMainExecutor(),x->{});else status.setText("Modifica la tendina e aggiungi Pido Leggetutto");});
+ btn(options,"Cancella testo",v->{if(!busy){r.stop("");input.setText("");}});
+ refresh();if(b==null)receive(getIntent());
+ if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0&&Intent.ACTION_MAIN.equals(getIntent().getAction()))requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);}
+ void refresh(){play.setEnabled(r.ready&&!busy);play.setText(!r.running?"▶ Play":r.paused?"Riprendi":"Pausa");speed.setText(r.names[r.index]);input.setEnabled(!r.running&&!busy);if(!busy)status.setText(r.message);}
+ protected void onDestroy(){if(active==this)active=null;super.onDestroy();}
+ public void onNewIntent(Intent i){super.onNewIntent(i);receive(i);}
+ void receive(Intent i){if(busy)return;if(Intent.ACTION_VIEW.equals(i.getAction()))pdf(i.getData());
+ if(Intent.ACTION_SEND.equals(i.getAction())){if("application/pdf".equals(i.getType())){Parcelable p=i.getParcelableExtra(Intent.EXTRA_STREAM);if(p instanceof Uri)pdf((Uri)p);}
+ else {CharSequence s=i.getCharSequenceExtra(Intent.EXTRA_TEXT);if(s!=null){r.stop("Premi Play o carica l’articolo");input.setText(s.toString());}}}}
+ protected void onActivityResult(int a,int c,Intent i){super.onActivityResult(a,c,i);if(c==RESULT_OK&&i!=null)pdf(i.getData());}
+ interface Job{String get()throws Exception;}
+ void load(Job job){if(busy)return;r.stop("");busy=true;refresh();status.setText("Preparazione testo…");
+ new Thread(()->{String value;try{value=job.get().trim();}catch(Exception e){value="";}String s=value;runOnUiThread(()->{if(isDestroyed())return;busy=false;
+ if(s.isEmpty())r.message="Testo non disponibile. Prova a condividere il testo selezionato.";else{input.setText(s);r.message=s.length()>1500000?"Testo limitato a 1.500.000 caratteri":"Testo pronto · Premi Play";}refresh();});}).start();}
+ void pdf(Uri u){if(u==null||!"content".equals(u.getScheme()))return;load(()->{
+ PDFBoxResourceLoader.init(getApplicationContext());
+ try(InputStream in=getContentResolver().openInputStream(u);PDDocument doc=PDDocument.load(in,com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(16000000).setTempDir(getCacheDir()))){
+ PDFTextStripper p=new PDFTextStripper();StringBuilder b=new StringBuilder();for(int n=1;n<=doc.getNumberOfPages()&&b.length()<=1500000;n+=30){p.setStartPage(n);p.setEndPage(Math.min(n+29,doc.getNumberOfPages()));b.append(p.getText(doc)).append("\n");}return b.toString();}});}
+ void link(){if(busy)return;Matcher m=Pattern.compile("https://[^\\s<>]+",2).matcher(input.getText());if(!m.find()){status.setText("Inserisci un link HTTPS");return;}
+ try{URL url=new URL(m.group());if(url.getUserInfo()!=null||url.getHost().isEmpty())throw new IOException();
+ new AlertDialog.Builder(this).setTitle("Scaricare l’articolo?").setMessage("Pido contatterà "+url.getHost()+" per leggere questa pagina.").setNegativeButton("Annulla",null).setPositiveButton("Carica",(d,w)->load(()->article(url))).show();}catch(Exception e){status.setText("Link non valido");}}
+ String article(URL url)throws Exception{
+ HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(15000);
+ try{int code=c.getResponseCode();if(code!=200)throw new IOException();
+ try(InputStream in=c.getInputStream()){ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] part=new byte[8192];int n;while((n=in.read(part))!=-1){if(bytes.size()+n>4000000)throw new IOException();bytes.write(part,0,n);}byte[] raw=bytes.toByteArray();Document d=Jsoup.parse(new ByteArrayInputStream(raw),null,url.toString());
+ d.select("script,style,nav,footer,aside,form,button,noscript,[hidden],[role=navigation]").remove();Element main=d.selectFirst("article,main,[role=main]");if(main==null)main=d.body();
+ StringBuilder b=new StringBuilder();for(Element e:main.select("h1,h2,h3,p,blockquote:not(:has(p)),li:not(:has(p))"))b.append(e.text()).append("\n\n");return b.toString();}}finally{c.disconnect();}}
 }
